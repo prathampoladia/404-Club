@@ -293,3 +293,29 @@ export async function deleteUserRecord(targetUser) {
     await deleteDoc(doc(db, 'bannedUsers', emailLower)).catch(() => {});
   }
 }
+
+export async function fetchUserSubmissions(uid) {
+  if (!db || !uid) return [];
+  try {
+    const snap = await getDocs(collection(db, 'users', uid, 'submissions'));
+    const list = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+    list.sort((a, b) => {
+      const ta = a.solvedAt?.toMillis ? a.solvedAt.toMillis() : 0;
+      const tb = b.solvedAt?.toMillis ? b.solvedAt.toMillis() : 0;
+      return tb - ta;
+    });
+    return list;
+  } catch {
+    return [];
+  }
+}
+
+export async function fetchUserSubmissionForLevel(uid, levelId) {
+  if (!db || !uid || !levelId) return null;
+  try {
+    const snap = await getDoc(doc(db, 'users', uid, 'submissions', levelId));
+    return snap.exists() ? { id: snap.id, ...snap.data() } : null;
+  } catch {
+    return null;
+  }
+}

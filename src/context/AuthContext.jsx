@@ -28,6 +28,19 @@ export function computeLevel(xp = 0) {
   return Math.floor((Number(xp) || 0) / 200) + 1;
 }
 
+function getLocalDateStr(date = new Date()) {
+  const y = date.getFullYear();
+  const m = String(date.getMonth() + 1).padStart(2, '0');
+  const d = String(date.getDate()).padStart(2, '0');
+  return `${y}-${m}-${d}`;
+}
+
+function getYesterdayDateStr() {
+  const dt = new Date();
+  dt.setDate(dt.getDate() - 1);
+  return getLocalDateStr(dt);
+}
+
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(null);
   const [userDoc, setUserDoc] = useState(null);
@@ -84,6 +97,9 @@ export function AuthProvider({ children }) {
           xp: 0,
           level: 1,
           streak: 0,
+          currentStreak: 0,
+          longestStreak: 0,
+          lastClearedDate: '',
           completedLevels: [],
           unlockedBadges: [],
           featuredBadges: [],
@@ -279,7 +295,7 @@ export function AuthProvider({ children }) {
     setUserDoc((prev) => ({ ...(prev || {}), featuredBadges: clean }));
   };
 
-  const recordLevelCompletion = async (levelId, xpReward = 100) => {
+  const recordLevelCompletion = async (levelId, xpReward = 100, submissionMeta = null) => {
     if (isBanned) {
       return { newlyCleared: false, newlyUnlockedBadges: [] };
     }
@@ -288,7 +304,50 @@ export function AuthProvider({ children }) {
       const currentCompleted = Array.isArray(userDoc?.completedLevels)
         ? userDoc.completedLevels
         : [];
-      if (currentCompleted.includes(levelId)) {
+      const isNewClear = !currentCompleted.includes(levelId);
+
+      // Save private winning code submission under users/{uid}/submissions/{levelId}
+      if (submissionMeta && typeof submissionMeta.code === 'string') {
+        try {
+          await setDoc(doc(db, 'users', user.uid, 'submissions', levelId), {
+            levelId,
+            title: submissionMeta.title || levelId,
+            category: submissionMeta.category || '',
+            code: submissionMeta.code,
+            xpEarned: isNewClear ? xpReward : Number(submissionMeta.xpEarned) || xpReward,
+            solvedAt: serverTimestamp(),
+          });
+        } catch (subErr) {
+          console.warn('Could not save submission history:', subErr);
+        }
+      }
+
+      // Compute Daily Streak update (local YYYY-MM-DD)
+      const today = getLocalDateStr();
+      const yesterday = getYesterdayDateStr();
+      const prevStreak = Number(userDoc?.currentStreak ?? userDoc?.streak) || 0;
+      const prevLongest = Number(userDoc?.longestStreak) || prevStreak;
+      const lastDate = userDoc?.lastClearedDate || '';
+
+      let nextStreak = prevStreak;
+      let nextLastDate = lastDate;
+      if (lastDate !== today) {
+        nextStreak = lastDate === yesterday ? prevStreak + 1 : 1;
+        nextLastDate = today;
+      }
+      const nextLongest = Math.max(prevLongest, nextStreak);
+
+      const userRef = doc(db, 'users', user.uid);
+
+      if (!isNewClear) {
+        if (lastDate !== today) {
+          await updateDoc(userRef, {
+            currentStreak: nextStreak,
+            streak: nextStreak,
+            longestStreak: nextLongest,
+            lastClearedDate: nextLastDate,
+          });
+        }
         return { newlyCleared: false, newlyUnlockedBadges: [] };
       }
 
@@ -319,11 +378,14 @@ export function AuthProvider({ children }) {
       const newlyUnlockedBadges = nextUnlocked.filter((b) => !prevUnlockedIds.has(b.id));
       const allUnlockedIds = nextUnlocked.map((b) => b.id);
 
-      const userRef = doc(db, 'users', user.uid);
       await updateDoc(userRef, {
         completedLevels: arrayUnion(levelId),
         xp: increment(xpReward),
         level: computeLevel(nextXp),
+        currentStreak: nextStreak,
+        streak: nextStreak,
+        longestStreak: nextLongest,
+        lastClearedDate: nextLastDate,
         ...(allUnlockedIds.length > 0
           ? { unlockedBadges: arrayUnion(...allUnlockedIds) }
           : {}),
@@ -356,13 +418,14 @@ export function AuthProvider({ children }) {
     user && userDoc
       ? {
           xp: Number(userDoc.xp) || 0,
-          streak: Number(userDoc.streak) || 0,
+          streak: Number(userDoc.currentStreak ?? userDoc.streak) || 0,
+          longestStreak: Number(userDoc.longestStreak) || 0,
           completedLevels: Array.isArray(userDoc.completedLevels)
             ? userDoc.completedLevels
             : [],
         }
       : user && !userDoc
-        ? { xp: 0, streak: 0, completedLevels: [] }
+        ? { xp: 0, streak: 0, longestStreak: 0, completedLevels: [] }
         : guestProgress;
 
   const adminEmail = (import.meta.env.VITE_ADMIN_EMAIL || '').trim().toLowerCase();

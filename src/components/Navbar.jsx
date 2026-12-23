@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Link, NavLink } from 'react-router-dom';
 import {
+  BookOpen,
   Flame,
   Gamepad2,
   LogIn,
@@ -81,6 +82,14 @@ export default function Navbar() {
                   <span className="inline-flex items-center gap-1.5">
                     <Trophy className="h-3.5 w-3.5 text-[#A855F7]" />
                     HIGH SCORES
+                  </span>
+                </NavLink>
+              </MagneticButton>
+              <MagneticButton maxOffset={6}>
+                <NavLink to="/errors" className={navLinkClass}>
+                  <span className="inline-flex items-center gap-1.5">
+                    <BookOpen className="h-3.5 w-3.5 text-[#39FF14]" />
+                    ERROR MUSEUM
                   </span>
                 </NavLink>
               </MagneticButton>

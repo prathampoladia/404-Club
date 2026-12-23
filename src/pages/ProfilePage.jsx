@@ -5,6 +5,10 @@ import {
   ArrowLeft,
   Award,
   CheckCircle2,
+  ChevronDown,
+  ChevronUp,
+  Code2,
+  Flame,
   Lock,
   Pin,
   Plus,
@@ -23,6 +27,7 @@ import {
   getDisplayBadges,
 } from '../data/badges';
 import { db, isFirebaseConfigured } from '../services/firebase';
+import { fetchUserSubmissions } from '../services/firestoreService';
 import { PLACEHOLDER_LEADERBOARD } from '../services/leaderboardService';
 
 // 6 crisp retro arcade pixel SVG avatars (data URLs)
@@ -79,6 +84,8 @@ export default function ProfilePage() {
   const { uid } = useParams();
   const { user, userDoc, updateUserProfile, updateFeaturedBadges } = useAuth();
   const [pinBusy, setPinBusy] = useState(false);
+  const [submissions, setSubmissions] = useState([]);
+  const [expandedSubId, setExpandedSubId] = useState(null);
 
   const targetUid = uid || user?.uid || null;
   const isOwnProfile = Boolean(user && targetUid === user.uid);
@@ -165,6 +172,20 @@ export default function ProfilePage() {
       active = false;
     };
   }, [targetUid, isOwnProfile, userDoc]);
+
+  useEffect(() => {
+    let active = true;
+    if (!isOwnProfile || !user?.uid) {
+      setSubmissions([]);
+      return;
+    }
+    fetchUserSubmissions(user.uid).then((list) => {
+      if (active) setSubmissions(list);
+    });
+    return () => {
+      active = false;
+    };
+  }, [isOwnProfile, user?.uid]);
 
   if (loading) {
     return (
@@ -377,14 +398,25 @@ export default function ProfilePage() {
             )}
 
             <div>
-              <span className="inline-block border border-[#A855F7] bg-[#A855F7]/20 px-2.5 py-0.5 font-pixel text-[10px] text-[#C084FC]">
-                LVL {level}
-              </span>
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="inline-block border border-[#A855F7] bg-[#A855F7]/20 px-2.5 py-0.5 font-pixel text-[10px] text-[#C084FC]">
+                  LVL {level}
+                </span>
+                <span className="inline-flex items-center gap-1 border border-[#F5B800]/65 bg-[#F5B800]/15 px-2.5 py-0.5 font-pixel text-[10px] text-[#F5B800]">
+                  <Flame className="h-3 w-3 text-[#F5B800]" />
+                  STREAK: {Number(profileData.currentStreak ?? profileData.streak) || 0}D
+                </span>
+              </div>
               <h1 className="mt-2 font-pixel text-xl sm:text-2xl text-[#D9FFD0]">
                 {profileData.displayName || 'Player'}
               </h1>
               <p className="mt-1 text-xs text-[#D9FFD0]/60">
                 STAGES CLEARED: <span className="text-[#39FF14]">{stagesCleared}</span>
+                {Number(profileData.longestStreak) > 0 && (
+                  <span className="ml-3 text-[#D9FFD0]/50">
+                    BEST STREAK: {profileData.longestStreak}D
+                  </span>
+                )}
               </p>
             </div>
           </div>
@@ -552,6 +584,96 @@ export default function ProfilePage() {
           })}
         </div>
       </section>
+
+      {/* Private SUBMISSION HISTORY (Own Profile Only) */}
+      {isOwnProfile && (
+        <section className="pixel-shadow-lg mt-8 border-2 border-[#39FF14]/50 bg-[#0F150F] p-6 sm:p-8">
+          <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <div className="flex items-center gap-2 font-pixel text-sm text-[#39FF14]">
+                <Code2 className="h-4 w-4" />
+                SUBMISSION HISTORY
+              </div>
+              <p className="mt-1 text-xs text-[#D9FFD0]/65">
+                Private read-only archive of your passing fixes ({submissions.length} saved).
+              </p>
+            </div>
+            <span className="border border-[#233323] bg-[#080B08] px-2.5 py-1 font-pixel text-[8px] text-[#A855F7]">
+              PRIVATE TO YOU
+            </span>
+          </div>
+
+          {submissions.length === 0 ? (
+            <div className="border-2 border-[#1C281C] bg-[#080B08] p-5 text-center text-xs text-[#D9FFD0]/55">
+              Solve a level to archive your passing code here for exam revision.
+            </div>
+          ) : (
+            <div className="space-y-3">
+              {submissions.map((sub) => {
+                const isOpen = expandedSubId === sub.id;
+                const solvedDate = sub.solvedAt?.toDate
+                  ? sub.solvedAt.toDate().toLocaleDateString()
+                  : 'Recent';
+
+                return (
+                  <div
+                    key={sub.id}
+                    className={`border-2 bg-[#080B08] transition-colors ${
+                      isOpen ? 'border-[#39FF14]' : 'border-[#1C281C] hover:border-[#A855F7]'
+                    }`}
+                  >
+                    <button
+                      type="button"
+                      onClick={() => setExpandedSubId(isOpen ? null : sub.id)}
+                      className="flex w-full cursor-pointer flex-wrap items-center justify-between gap-3 p-4 text-left"
+                    >
+                      <div className="flex flex-wrap items-center gap-2.5">
+                        <span className="border border-[#A855F7]/60 bg-[#A855F7]/15 px-2 py-0.5 font-pixel text-[8px] text-[#C084FC]">
+                          {sub.category || 'STAGE'}
+                        </span>
+                        <span className="text-sm font-semibold text-[#D9FFD0]">
+                          {sub.title || sub.levelId}
+                        </span>
+                      </div>
+
+                      <div className="flex items-center gap-3 text-xs">
+                        <span className="text-[#D9FFD0]/55">{solvedDate}</span>
+                        <span className="font-pixel text-[9px] text-[#39FF14]">
+                          +{sub.xpEarned || 0} XP
+                        </span>
+                        {isOpen ? (
+                          <ChevronUp className="h-4 w-4 text-[#39FF14]" />
+                        ) : (
+                          <ChevronDown className="h-4 w-4 text-[#D9FFD0]/60" />
+                        )}
+                      </div>
+                    </button>
+
+                    {isOpen && (
+                      <div className="retro-pop-in border-t-2 border-[#1C281C] bg-[#0B100B] p-4">
+                        <div className="mb-2 flex items-center justify-between">
+                          <span className="font-pixel text-[9px] text-[#39FF14]">
+                            PASSING SOLUTION (READ-ONLY)
+                          </span>
+                          <Link
+                            to={`/level/${sub.levelId}`}
+                            className="font-pixel text-[9px] text-[#A855F7] hover:text-[#39FF14]"
+                          >
+                            OPEN STAGE →
+                          </Link>
+                        </div>
+                        <pre className="max-h-72 overflow-auto border border-[#233323] bg-[#080B08] p-3.5 font-mono text-xs leading-relaxed text-[#D9FFD0]">
+                          <code>{sub.code}</code>
+                        </pre>
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </section>
+      )}
 
       {/* Edit Mode (Own Profile Only) */}
       {isOwnProfile && (

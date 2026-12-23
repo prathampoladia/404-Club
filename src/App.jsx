@@ -6,6 +6,7 @@ import Navbar from './components/Navbar';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import AdminPage from './pages/AdminPage';
 import CategoryPage from './pages/CategoryPage';
+import ErrorMuseumPage from './pages/ErrorMuseumPage';
 import HomePage from './pages/HomePage';
 import LeaderboardPage from './pages/LeaderboardPage';
 import LevelPage from './pages/LevelPage';
@@ -51,6 +52,7 @@ function AppShell() {
           <Route path="/category/:categoryId" element={<CategoryPage />} />
           <Route path="/level/:id" element={<LevelPage />} />
           <Route path="/leaderboard" element={<LeaderboardPage />} />
+          <Route path="/errors" element={<ErrorMuseumPage />} />
           <Route path="/profile" element={<ProfilePage />} />
           <Route path="/profile/:uid" element={<ProfilePage />} />
           <Route path="/admin" element={<AdminPage />} />

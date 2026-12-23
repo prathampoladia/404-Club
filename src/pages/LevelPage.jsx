@@ -8,6 +8,7 @@ import {
   Award,
   Bot,
   CheckCircle2,
+  Eye,
   HelpCircle,
   Loader2,
   RotateCcw,
@@ -18,17 +19,23 @@ import {
 import MagneticButton from '../components/MagneticButton';
 import { useAuth } from '../context/AuthContext';
 import { BADGE_ICON_MAP } from '../data/badges';
-import { fetchLevelById, fetchLevels } from '../services/firestoreService';
+import {
+  fetchLevelById,
+  fetchLevels,
+  fetchUserSubmissionForLevel,
+} from '../services/firestoreService';
 import { evaluateFix } from '../services/geminiEvaluator';
 
 export default function LevelPage() {
   const { id } = useParams();
-  const { progress, recordLevelCompletion } = useAuth();
+  const { user, progress, recordLevelCompletion } = useAuth();
 
   const [level, setLevel] = useState(null);
   const [categoryLevels, setCategoryLevels] = useState([]);
   const [loadingLevel, setLoadingLevel] = useState(true);
   const [code, setCode] = useState('');
+  const [lastPassingCode, setLastPassingCode] = useState('');
+  const [showLastFix, setShowLastFix] = useState(false);
   const [showHint, setShowHint] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [result, setResult] = useState(null);
@@ -124,6 +131,8 @@ export default function LevelPage() {
         setCategoryLevels([]);
       }
       setCode(loaded ? loaded.starterCode : '');
+      setLastPassingCode('');
+      setShowLastFix(false);
       setShowHint(false);
       setResult(null);
       setErrorMsg('');
@@ -134,6 +143,22 @@ export default function LevelPage() {
       active = false;
     };
   }, [id]);
+
+  useEffect(() => {
+    let active = true;
+    if (!user?.uid || !id) {
+      setLastPassingCode('');
+      return;
+    }
+    fetchUserSubmissionForLevel(user.uid, id).then((sub) => {
+      if (active && sub?.code) {
+        setLastPassingCode(sub.code);
+      }
+    });
+    return () => {
+      active = false;
+    };
+  }, [user?.uid, id]);
 
   if (loadingLevel) {
     return (
@@ -198,8 +223,15 @@ export default function LevelPage() {
       if (evaluation.passed) {
         const { newlyCleared, newlyUnlockedBadges } = await recordLevelCompletion(
           level.id,
-          xpValue
+          xpValue,
+          {
+            title: level.title,
+            category: level.worldLabel || level.categoryId || '',
+            code,
+            xpEarned: xpValue,
+          }
         );
+        setLastPassingCode(code);
         setJustAwardedXp(newlyCleared);
         if (newlyUnlockedBadges?.length > 0) {
           setUnlockedToastBadges(newlyUnlockedBadges);
@@ -487,7 +519,18 @@ export default function LevelPage() {
               </span>
             </div>
 
-            <div className="flex items-center gap-2.5">
+            <div className="flex flex-wrap items-center gap-2.5">
+              {lastPassingCode && (
+                <button
+                  type="button"
+                  onClick={() => setShowLastFix((prev) => !prev)}
+                  className="arcade-btn inline-flex cursor-pointer items-center gap-1.5 border-2 border-[#39FF14]/60 bg-[#080B08] px-3 py-2 font-pixel text-[9px] text-[#39FF14] hover:bg-[#39FF14]/15"
+                >
+                  <Eye className="h-3.5 w-3.5" />
+                  {showLastFix ? 'HIDE LAST FIX' : 'VIEW LAST PASSING FIX'}
+                </button>
+              )}
+
               <MagneticButton maxOffset={8} disabled={isSubmitting}>
                 <button
                   type="button"
@@ -519,6 +562,26 @@ export default function LevelPage() {
               </MagneticButton>
             </div>
           </div>
+
+          {showLastFix && lastPassingCode && (
+            <div className="retro-pop-in border-b-2 border-[#39FF14]/40 bg-[#080B08] p-4">
+              <div className="mb-2 flex items-center justify-between">
+                <span className="font-pixel text-[9px] text-[#39FF14]">
+                  YOUR LAST PASSING FIX (READ-ONLY)
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setShowLastFix(false)}
+                  className="cursor-pointer font-pixel text-[9px] text-[#D9FFD0]/60 hover:text-[#D9FFD0]"
+                >
+                  CLOSE
+                </button>
+              </div>
+              <pre className="max-h-48 overflow-auto border border-[#233323] bg-[#0F150F] p-3 font-mono text-xs leading-relaxed text-[#D9FFD0]">
+                <code>{lastPassingCode}</code>
+              </pre>
+            </div>
+          )}
 
           <div
             className="h-[460px] w-full bg-[#1e1e1e]"

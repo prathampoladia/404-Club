@@ -26,7 +26,7 @@ export default function LeaderboardPage() {
   };
 
   return (
-    <main className="mx-auto max-w-5xl px-4 py-10 sm:px-6">
+    <main className="mx-auto max-w-6xl px-4 py-10 sm:px-6">
       <div className="mb-8 flex flex-wrap items-center justify-between gap-4">
         <div>
           <div className="inline-flex items-center gap-2 border-2 border-[#A855F7]/65 bg-[#A855F7]/15 px-3 py-1">
@@ -56,15 +56,15 @@ export default function LeaderboardPage() {
           </div>
         ) : (
           <div className="overflow-x-auto">
-            <table className="w-full border-collapse text-left">
+            <table className="w-full min-w-[720px] table-fixed border-collapse text-left">
               <thead>
                 <tr className="border-b-2 border-[#1C281C] bg-[#0B100B] font-pixel text-[10px] text-[#39FF14]">
-                  <th className="px-5 py-4">RANK</th>
-                  <th className="px-5 py-4">PLAYER</th>
-                  <th className="px-5 py-4">BADGES</th>
-                  <th className="px-5 py-4">LEVEL</th>
-                  <th className="px-5 py-4">STAGES CLEARED</th>
-                  <th className="px-5 py-4 text-right">TOTAL XP</th>
+                  <th className="w-24 px-5 py-4 text-left">RANK</th>
+                  <th className="px-5 py-4 text-left">PLAYER</th>
+                  <th className="w-44 px-5 py-4 text-left">BADGES</th>
+                  <th className="w-28 px-5 py-4 text-center">LEVEL</th>
+                  <th className="w-40 px-5 py-4 text-center">STAGES CLEARED</th>
+                  <th className="w-32 px-5 py-4 text-right">TOTAL XP</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-[#1C281C] text-sm">
@@ -76,42 +76,8 @@ export default function LeaderboardPage() {
                       onClick={() => navigate(`/profile/${entry.id}`)}
                       className="cursor-pointer transition-colors hover:bg-[#39FF14]/10"
                     >
-                      <td className="px-5 py-4">
-                        <div className="flex items-center gap-1.5">
-                          {entry.displayBadges?.shown?.length > 0 ? (
-                            <>
-                              {entry.displayBadges.shown.map((badge) => {
-                                const BIcon = BADGE_ICON_MAP[badge.icon] || Award;
-                                return (
-                                  <span
-                                    key={badge.id}
-                                    title={`${badge.name} (${badge.tier})`}
-                                    className="inline-flex h-7 w-7 items-center justify-center border bg-[#080B08]"
-                                    style={{
-                                      borderColor: badge.color,
-                                      color: badge.color,
-                                      boxShadow: `0 0 8px ${badge.color}33`,
-                                    }}
-                                  >
-                                    <BIcon className="h-3.5 w-3.5" />
-                                  </span>
-                                );
-                              })}
-                              {entry.displayBadges.extraCount > 0 && (
-                                <span
-                                  title={`${entry.displayBadges.totalUnlocked} / ${entry.displayBadges.totalBadges} badges unlocked`}
-                                  className="border border-[#233323] bg-[#080B08] px-1.5 py-0.5 font-pixel text-[8px] text-[#D9FFD0]/70"
-                                >
-                                  +{entry.displayBadges.extraCount}
-                                </span>
-                              )}
-                            </>
-                          ) : (
-                            <span className="text-xs text-[#D9FFD0]/35">—</span>
-                          )}
-                        </div>
-                      </td>
-                      <td className="px-5 py-4">
+                      {/* 1. RANK */}
+                      <td className="px-5 py-4 text-left">
                         <span
                           className={`inline-block border px-2.5 py-1 font-pixel text-[10px] ${getRankBadge(
                             rank
@@ -120,43 +86,10 @@ export default function LeaderboardPage() {
                           #{rank}
                         </span>
                       </td>
-                      <td className="px-5 py-4">
-                        <div className="flex items-center gap-1.5">
-                          {entry.displayBadges?.shown?.length > 0 ? (
-                            <>
-                              {entry.displayBadges.shown.map((badge) => {
-                                const BIcon = BADGE_ICON_MAP[badge.icon] || Award;
-                                return (
-                                  <span
-                                    key={badge.id}
-                                    title={`${badge.name} (${badge.tier})`}
-                                    className="inline-flex h-7 w-7 items-center justify-center border bg-[#080B08]"
-                                    style={{
-                                      borderColor: badge.color,
-                                      color: badge.color,
-                                      boxShadow: `0 0 8px ${badge.color}33`,
-                                    }}
-                                  >
-                                    <BIcon className="h-3.5 w-3.5" />
-                                  </span>
-                                );
-                              })}
-                              {entry.displayBadges.extraCount > 0 && (
-                                <span
-                                  title={`${entry.displayBadges.totalUnlocked} / ${entry.displayBadges.totalBadges} badges unlocked`}
-                                  className="border border-[#233323] bg-[#080B08] px-1.5 py-0.5 font-pixel text-[8px] text-[#D9FFD0]/70"
-                                >
-                                  +{entry.displayBadges.extraCount}
-                                </span>
-                              )}
-                            </>
-                          ) : (
-                            <span className="text-xs text-[#D9FFD0]/35">—</span>
-                          )}
-                        </div>
-                      </td>
-                      <td className="px-5 py-4">
-                        <div className="flex items-center gap-3">
+
+                      {/* 2. PLAYER */}
+                      <td className="px-5 py-4 text-left">
+                        <div className="flex items-center gap-3 min-w-0">
                           {entry.photoURL ? (
                             <img
                               src={entry.photoURL}
@@ -169,12 +102,14 @@ export default function LeaderboardPage() {
                               <User className="h-4 w-4" />
                             </div>
                           )}
-                          <span className="font-semibold text-[#D9FFD0]">
+                          <span className="truncate font-semibold text-[#D9FFD0]">
                             {entry.playerName}
                           </span>
                         </div>
                       </td>
-                      <td className="px-5 py-4">
+
+                      {/* 3. BADGES */}
+                      <td className="px-5 py-4 text-left">
                         <div className="flex items-center gap-1.5">
                           {entry.displayBadges?.shown?.length > 0 ? (
                             <>
@@ -184,7 +119,7 @@ export default function LeaderboardPage() {
                                   <span
                                     key={badge.id}
                                     title={`${badge.name} (${badge.tier})`}
-                                    className="inline-flex h-7 w-7 items-center justify-center border bg-[#080B08]"
+                                    className="inline-flex h-7 w-7 shrink-0 items-center justify-center border bg-[#080B08]"
                                     style={{
                                       borderColor: badge.color,
                                       color: badge.color,
@@ -205,18 +140,24 @@ export default function LeaderboardPage() {
                               )}
                             </>
                           ) : (
-                            <span className="text-xs text-[#D9FFD0]/35">—</span>
+                            <span className="text-xs text-[#D9FFD0]/35">-</span>
                           )}
                         </div>
                       </td>
-                      <td className="px-5 py-4">
-                        <span className="border border-[#A855F7]/60 bg-[#A855F7]/15 px-2 py-0.5 font-pixel text-[9px] text-[#C084FC]">
+
+                      {/* 4. LEVEL */}
+                      <td className="px-5 py-4 text-center">
+                        <span className="inline-block border border-[#A855F7]/60 bg-[#A855F7]/15 px-2 py-0.5 font-pixel text-[9px] text-[#C084FC]">
                           LVL {entry.level}
                         </span>
                       </td>
-                      <td className="px-5 py-4 text-[#D9FFD0]/80">
+
+                      {/* 5. STAGES CLEARED */}
+                      <td className="px-5 py-4 text-center font-mono text-[#D9FFD0]/85">
                         {entry.stagesCleared}
                       </td>
+
+                      {/* 6. TOTAL XP */}
                       <td className="px-5 py-4 text-right font-pixel text-xs text-[#39FF14]">
                         {entry.totalXp} XP
                       </td>
